@@ -1,0 +1,34 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        push: true
+        tags: |
+          ${{ secrets.DOCKERHUB_USERNAME }}/k8s-demo-app:latest
+          ${{ secrets.DOCKERHUB_USERNAME }}/k8s-demo-app:${{ github.sha }}
+
+    - name: Update deployment image
+      # For local minikube, this step is manual.
+      # For AKS/EKS, add kubeconfig secret and run:
+      run: |
+        echo "Image pushed: ${{ secrets.DOCKERHUB_USERNAME }}/k8s-demo-app:${{ github.sha }}"
+        echo "Run: kubectl set image deployment/backend backend=IMAGE:TAG"
